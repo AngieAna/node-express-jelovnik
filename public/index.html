@@ -1,0 +1,73 @@
+ <!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <title>Anin Node server</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <h1>Dobrodošla na početnu stranu</h1>
+  <p>Ova stranica je poslata iz pravog HTML fajla 📄</p>
+  <a href="/about">O nama</a> · <a href="/api/menu">Ceo jelovnik (JSON)</a>
+
+  <h2>Jelovnik</h2>
+  <ul id="menu-list">
+    <li>Učitavam...</li>
+  </ul>
+
+  <h2>Dodaj novo jelo</h2>
+  <form id="menu-form">
+    <label>Naziv: <input type="text" id="name"></label><br><br>
+    <label>Cena: <input type="number" id="price"></label><br><br>
+    <label>Kategorija: <input type="text" id="category"></label><br><br>
+    <button type="submit">Dodaj jelo</button>
+  </form>
+  <p id="poruka"></p>
+
+  <script>
+    const list = document.querySelector('#menu-list');
+    const form = document.querySelector('#menu-form');
+    const poruka = document.querySelector('#poruka');
+
+    // 1. UČITAJ jelovnik (GET)
+    const loadMenu = async () => {
+      try {
+        const response = await fetch('/api/menu');
+        const menu = await response.json();
+        list.innerHTML = menu
+          .map((jelo) => `<li>${jelo.name} — ${jelo.price} din (${jelo.category})</li>`)
+          .join('');
+      } catch (error) {
+        list.innerHTML = '<li>Ne mogu da učitam jelovnik 😢</li>';
+      }
+    };
+
+    // 2. DODAJ jelo (POST sa JSON-om), bez napuštanja stranice
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); // zaustavi običan prelazak na novu stranicu
+
+      const novoJelo = {
+        name: document.querySelector('#name').value,
+        price: document.querySelector('#price').value,
+        category: document.querySelector('#category').value,
+      };
+
+      const response = await fetch('/api/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(novoJelo),
+      });
+      const data = await response.json();
+
+      poruka.textContent = data.message; // "Jelo je dodato" ili greška
+
+      if (response.ok) {
+        form.reset();  // isprazni polja
+        loadMenu();    // ponovo učitaj listu
+      }
+    });
+
+    loadMenu();
+  </script>
+</body>
+</html>
