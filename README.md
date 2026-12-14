@@ -34,3 +34,22 @@ Zatim otvori u browseru: **http://localhost:5000**
 | GET    | `/api/admin?user=ana`         | zaštićena ruta (middleware `authorize`) |
 
 ## Struktura
+
+```
+public/        → frontend (HTML, CSS, JS)
+routes/        → spisak ruta (Express Router)
+controllers/   → logika za svaku rutu
+data.js        → podaci (jelovnik)
+logger.js      → middleware koji beleži svaki zahtev
+authorize.js   → middleware za zaštićenu rutu
+express-app.js → glavni fajl servera
+```
+
+## Napomene
+- Podaci se čuvaju u memoriji, pa se posle restarta servera vraćaju na početne.
+  Sledeći korak mi je prava baza podataka.
+- Ostali `.js` fajlovi (`fs-sync.js`, `http-server.js`...) su moje vežbe iz
+  Node.js osnova (moduli, `fs`, `http`).
+
+— Ana 🙂  
+
