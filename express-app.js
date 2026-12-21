@@ -1,16 +1,32 @@
- const express = require('express');
+const express = require('express');
 const app = express();
 
-const { menu } = require('./data');            // ostava
-const logger = require('./logger');            // konobar na ulazu
-const authorize = require('./authorize');      // čuvar na vratima
-const menuRouter = require('./routes/menu');   // stanica za jelovnik
+const { menu } = require('./data');                // ostava (podaci)
+const logger = require('./logger');                // konobar koji beleži porudžbine
+const authorize = require('./authorize');          // čuvar na vratima
+const menuRouter = require('./routes/menu');       // stanica za jelovnik
 
 // middleware za sve rute
 app.use(logger);
-app.use(express.static('./public'));
-app.use(express.urlencoded({ extended: false })); // čita podatke iz HTML forme
-app.use(express.json());                          // čita JSON (JS forma, Postman)
+app.use(express.json()); // čita JSON iz tela zahteva
+
+// početna adresa – spisak ruta (samo JSON)
+app.get('/', (req, res) => {
+  res.json({
+    name: 'Jelovnik API',
+    routes: [
+      'GET    /api/menu',
+      'GET    /api/menu/:id',
+      'POST   /api/menu',
+      'PUT    /api/menu/:id',
+      'DELETE /api/menu/:id',
+      'GET    /api/menu-names',
+      'GET    /api/v1/query?search=&category=&limit=',
+      'GET    /api/admin?user=ana',
+      'GET    /about',
+    ],
+  });
+});
 
 // sve što počinje sa /api/menu ide u routes/menu.js
 app.use('/api/menu', menuRouter);
@@ -46,7 +62,7 @@ app.get('/api/v1/query', (req, res) => {
   res.json(result);
 });
 
-// TAJNA RUTA — čuvar (authorize) stoji samo ovde
+// TAJNA RUTA – čuvar (authorize) stoji samo ovde
 app.get('/api/admin', authorize, (req, res) => {
   res.json({
     message: `Dobrodošla, ${req.user.name}!`,
@@ -55,13 +71,19 @@ app.get('/api/admin', authorize, (req, res) => {
   });
 });
 
+// o aplikaciji (samo JSON)
 app.get('/about', (req, res) => {
-  res.send('<h1>O nama</h1><a href="/">Nazad na početnu</a>');
+  res.json({
+    name: 'Jelovnik API',
+    description: 'REST API za jelovnik u Node.js i Express-u',
+    version: '1.0.0',
+    frontend: 'https://github.com/AngieAna/jelovnik-react',
+  });
 });
 
-// 404 — uvek na kraju
+// 404 – uvek na kraju (samo JSON)
 app.use((req, res) => {
-  res.status(404).send('<h1>404 - Ova stranica ne postoji</h1>');
+  res.status(404).json({ message: 'Ruta ne postoji' });
 });
 
 app.listen(5000, () => {
