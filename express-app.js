@@ -5,6 +5,7 @@ const { menu } = require('./data');                // ostava (podaci)
 const logger = require('./logger');                // konobar koji beleži porudžbine
 const authorize = require('./authorize');          // čuvar na vratima
 const menuRouter = require('./routes/menu');       // stanica za jelovnik
+const errorHandler = require('./errorHandler');    // aparat za gašenje požara
 
 // middleware za sve rute
 app.use(logger);
@@ -81,10 +82,14 @@ app.get('/about', (req, res) => {
   });
 });
 
-// 404 – uvek na kraju (samo JSON)
+
+// 404 – nepostojeća ruta (samo JSON)
 app.use((req, res) => {
   res.status(404).json({ message: 'Ruta ne postoji' });
 });
+
+// globalni error handler – UVEK poslednji
+app.use(errorHandler);
 
 app.listen(5000, () => {
   console.log('Express server radi na http://localhost:5000');
