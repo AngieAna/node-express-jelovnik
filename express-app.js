@@ -1,8 +1,8 @@
 const express = require('express');
 const app = express();
 
-const { menu } = require('./data');                // ostava (podaci)
-const logger = require('./logger');                // konobar koji beleži porudžbine
+const prisma = require('./db');                    // konobar za bazu (Prisma)
+const logger = require('./logger');                // beleži porudžbine
 const authorize = require('./authorize');          // čuvar na vratima
 const menuRouter = require('./routes/menu');       // stanica za jelovnik
 const errorHandler = require('./errorHandler');    // aparat za gašenje požara
@@ -32,43 +32,43 @@ app.get('/', (req, res) => {
 // sve što počinje sa /api/menu ide u routes/menu.js
 app.use('/api/menu', menuRouter);
 
-// samo nazivi jela
-app.get('/api/menu-names', (req, res) => {
-  const names = menu.map((item) => {
-    const { id, name } = item;
-    return { id, name };
+// samo nazivi jela (iz baze)
+app.get('/api/menu-names', async (req, res) => {
+  const names = await prisma.menu.findMany({
+    select: { id: true, name: true },
+    orderBy: { id: 'asc' },
   });
   res.json(names);
 });
 
-// pretraga i filter (query string)
-app.get('/api/v1/query', (req, res) => {
+// pretraga i filter (query string) – iz baze
+app.get('/api/v1/query', async (req, res) => {
   const { search, category, limit } = req.query;
-  let result = [...menu];
 
+  const where = {};
   if (search) {
-    result = result.filter((jelo) =>
-      jelo.name.toLowerCase().startsWith(search.toLowerCase())
-    );
+    where.name = { startsWith: search, mode: 'insensitive' };
   }
-
   if (category) {
-    result = result.filter((jelo) => jelo.category === category);
+    where.category = category;
   }
 
-  if (limit) {
-    result = result.slice(0, Number(limit));
-  }
+  const result = await prisma.menu.findMany({
+    where,
+    orderBy: { id: 'asc' },
+    take: limit ? Number(limit) : undefined,
+  });
 
   res.json(result);
 });
 
 // TAJNA RUTA – čuvar (authorize) stoji samo ovde
-app.get('/api/admin', authorize, (req, res) => {
+app.get('/api/admin', authorize, async (req, res) => {
+  const brojJela = await prisma.menu.count();
   res.json({
     message: `Dobrodošla, ${req.user.name}!`,
     role: req.user.role,
-    brojJela: menu.length,
+    brojJela,
   });
 });
 
@@ -81,7 +81,6 @@ app.get('/about', (req, res) => {
     frontend: 'https://github.com/AngieAna/jelovnik-react',
   });
 });
-
 
 // 404 – nepostojeća ruta (samo JSON)
 app.use((req, res) => {
