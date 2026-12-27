@@ -1,65 +1,69 @@
-const { menu } = require('../data');
+// Kontroler za jelovnik – radi sa PostgreSQL bazom preko Prisme
+const prisma = require('../db');
 
-// sva jela
-const getMenu = (req, res) => {
+// pretvara :id iz adrese u broj (ako nije broj, vraća null)
+const toId = (value) => {
+  const id = Number(value);
+  return Number.isInteger(id) ? id : null;
+};
+
+// GET /api/menu – sva jela
+const getMenu = async (req, res) => {
+  const menu = await prisma.menu.findMany({ orderBy: { id: 'asc' } });
   res.json(menu);
 };
 
-// jedno jelo
-const getItem = (req, res) => {
-  const id = Number(req.params.id);
-  const item = menu.find((jelo) => jelo.id === id);
+// GET /api/menu/:id – jedno jelo
+const getItem = async (req, res) => {
+  const id = toId(req.params.id);
+  const item = id && (await prisma.menu.findUnique({ where: { id } }));
 
   if (!item) {
     return res.status(404).json({ message: 'Jelo ne postoji' });
   }
-
   res.json(item);
 };
 
-// dodaj jelo
-const createItem = (req, res) => {
+// POST /api/menu – novo jelo (validacija je već prošla)
+const createItem = async (req, res) => {
   const { name, price, category } = req.body;
 
-  if (!name) {
-    return res.status(400).json({ message: 'Naziv jela je obavezan' });
-  }
+  const item = await prisma.menu.create({
+    data: { name, price, category },
+  });
 
-  const newId = menu.length ? Math.max(...menu.map((j) => j.id)) + 1 : 1;
-  const newItem = { id: newId, name, price: Number(price), category };
-
-  menu.push(newItem);
-  res.status(201).json({ message: 'Jelo je dodato', jelo: newItem });
+  res.status(201).json({ message: 'Jelo je dodato', item });
 };
 
-// izmeni jelo
-const updateItem = (req, res) => {
-  const id = Number(req.params.id);
-  const item = menu.find((jelo) => jelo.id === id);
+// PUT /api/menu/:id – izmena (menjaju se samo poslata polja)
+const updateItem = async (req, res) => {
+  const id = toId(req.params.id);
+  const exists = id && (await prisma.menu.findUnique({ where: { id } }));
 
-  if (!item) {
+  if (!exists) {
     return res.status(404).json({ message: 'Jelo ne postoji' });
   }
 
   const { name, price, category } = req.body;
-  if (name) item.name = name;
-  if (price) item.price = Number(price);
-  if (category) item.category = category;
+  const item = await prisma.menu.update({
+    where: { id },
+    data: { name, price, category },
+  });
 
-  res.json({ message: 'Jelo je izmenjeno', jelo: item });
+  res.json({ message: 'Jelo je izmenjeno', item });
 };
 
-// obriši jelo
-const deleteItem = (req, res) => {
-  const id = Number(req.params.id);
-  const index = menu.findIndex((jelo) => jelo.id === id);
+// DELETE /api/menu/:id – brisanje
+const deleteItem = async (req, res) => {
+  const id = toId(req.params.id);
+  const exists = id && (await prisma.menu.findUnique({ where: { id } }));
 
-  if (index === -1) {
+  if (!exists) {
     return res.status(404).json({ message: 'Jelo ne postoji' });
   }
 
-  const [obrisano] = menu.splice(index, 1);
-  res.json({ message: 'Jelo je obrisano', jelo: obrisano });
+  await prisma.menu.delete({ where: { id } });
+  res.json({ message: 'Jelo je obrisano' });
 };
 
 module.exports = { getMenu, getItem, createItem, updateItem, deleteItem };
